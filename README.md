@@ -76,62 +76,64 @@ Key capabilities:
 Kubera/
 ├── backend/
 │   ├── prisma/
-│   │   └── schema.prisma          # Full database schema
+│   │   ├── migrations/            # Database migrations
+│   │   └── schema.prisma          # Full PostgreSQL schema
 │   ├── src/
-│   │   ├── app.ts                 # Express app setup
+│   │   ├── app.ts                 # Express app & route mounting
 │   │   ├── server.ts              # HTTP server entry point
 │   │   ├── config/
-│   │   │   ├── auth.ts            # Neon Auth / JWT config
 │   │   │   └── database.ts        # Prisma client singleton
 │   │   ├── middlewares/
-│   │   │   ├── requireAuth.ts     # Verifies JWT, hydrates req.user
+│   │   │   ├── requireAuth.ts     # [verifyNeonAuth, resolveKuberaUser]
 │   │   │   ├── requireRole.ts     # Role-based access guard
 │   │   │   ├── resolveKuberaUser.ts
-│   │   │   └── verifyNeonAuth.ts
+│   │   │   └── verifyNeonAuth.ts  # JOSE JWT + JWKS verification
 │   │   ├── modules/
 │   │   │   ├── auth/              # /api/auth routes
 │   │   │   ├── storage/           # /api/storage routes
-│   │   │   ├── components/        # /api/components routes
-│   │   │   │   ├── component.controller.ts
-│   │   │   │   ├── component.service.ts
-│   │   │   │   └── component.routes.ts
-│   │   │   └── assets/            # /api/assets routes
-│   │   │       ├── asset.controller.ts
-│   │   │       ├── asset.service.ts
-│   │   │       └── asset.routes.ts
+│   │   │   ├── components/        # /api/components & /api/components/categories routes
+│   │   │   ├── assets/            # /api/assets & /api/loans routes
+│   │   │   └── inventory/         # /api/inventory/bulk & /api/inventory/reports routes
 │   │   └── generated/prisma/      # Generated Prisma client
 │   ├── .env.example
+│   ├── API.md
 │   ├── package.json
+│   ├── prisma7.config.ts
 │   └── tsconfig.json
 │
 └── frontend/
     ├── public/
-    │   └── icons.svg
     ├── src/
-    │   ├── App.tsx                # Route definitions
+    │   ├── App.tsx                # Route definitions & ToastProvider
     │   ├── main.tsx               # React entry point
+    │   ├── index.css              # Tailwind v4 + font/grid styling
     │   ├── auth/
     │   │   ├── auth.client.ts     # Neon Auth client
-    │   │   └── RequiredAuth.tsx   # Auth-guarded route wrapper
+    │   │   └── RequiredAuth.tsx   # Session guard + mounts AuthProvider
+    │   ├── context/               # AuthContext & ToastContext
     │   ├── components/
-    │   │   ├── common/            # Shared UI (StatCard, etc.)
-    │   │   └── layout/            # DashboardLayout, sidebar, nav
+    │   │   ├── common/            # StatCard, Modal, Badge, Pagination, EmptyState, MemberPicker
+    │   │   └── layout/            # DashboardLayout, Sidebar, Topbar
     │   ├── pages/
-    │   │   ├── HomePage.tsx       # Public landing page
-    │   │   ├── LoginPage.tsx      # Login / sign-up
-    │   │   ├── DashboardPage.tsx  # Overview & stats
-    │   │   ├── InventoryPage.tsx  # Component browser
-    │   │   ├── StoragePage.tsx    # Rack & drawer viewer
-    │   │   ├── PlaceholderPage.tsx
-    │   ├── services/
-    │   │   ├── api-client.ts      # Axios/fetch base client
-    │   │   ├── auth.api.ts        # Auth API calls
-    │   │   └── storage.api.ts     # Storage API calls
-    │   └── types/
-    │       └── storage.ts         # Shared TypeScript types
+    │   │   ├── HomePage.tsx       # Public landing page + API health status
+    │   │   ├── LoginPage.tsx      # Neon Auth Google sign-in
+    │   │   ├── DashboardPage.tsx  # Live overview KPIs, alerts, recent movements
+    │   │   ├── InventoryPage.tsx  # Component catalog, CRUD & bulk operations
+    │   │   ├── AssetsAndLoansPage.tsx # My Loans, All Club Loans & Serialized Assets
+    │   │   ├── StoragePage.tsx    # Rack/drawer explorer, CRUD & Drawer Inspector
+    │   │   ├── CategoriesPage.tsx # Category CRUD & activation controls
+    │   │   ├── ActivityPage.tsx   # Filterable movement audit log
+    │   │   ├── MembersPage.tsx    # Current user UUID & borrower snapshot
+    │   │   └── SettingsPage.tsx   # Profile, RBAC capabilities & API diagnostics
+    │   ├── services/              # api-client, auth, storage, categories, components, assets, loans, bulk, reports
+    │   ├── types/                 # api.ts, storage.ts, inventory.ts
+    │   └── utils/                 # Formatting & UUID helpers
+    ├── README.md                  # Detailed frontend docs & Mermaid diagrams
     ├── package.json
     └── vite.config.ts
 ```
+
+For detailed frontend architecture, component docs, and Mermaid flow/class diagrams, see [`frontend/README.md`](frontend/README.md).
 
 ---
 
@@ -245,42 +247,58 @@ The backend exposes a REST API at `http://localhost:5000`. All endpoints except 
 | Module | Base Path | Description |
 |---|---|---|
 | Health | `GET /api/health` | Server liveness check |
-| Auth | `GET /api/auth/me` | Fetch authenticated user profile + roles |
-| Storage | `/api/storage/racks` | CRUD for storage racks and drawers |
-| Component Categories | `/api/components/categories` | CRUD for component categories |
-| Components | `/api/components` | Search, filter, paginate, create, update components |
-| Assets | `/api/assets` | Register, search, filter, checkout, and return physical assets |
+| Auth | `GET /api/auth/me` | Fetch authenticated Kubera user profile + active roles |
+| Storage | `/api/storage` | List, create, retire, restore, delete racks & inspect drawers |
+| Component Categories | `/api/components/categories` | List, create, update, activate/deactivate, delete categories |
+| Components | `/api/components` | Search, filter, paginate, create, update, activate/deactivate components |
+| Assets | `/api/assets` | Register, search, filter, checkout, and return physical serialized assets |
+| Loans | `/api/loans` | My loans, club-wide loans, summaries, loan timeline details & due-date updates |
+| Bulk Inventory | `/api/inventory/bulk` | Bulk stock-in, checkout, return, stock adjustment, and stock/loan write-offs |
+| Reports | `/api/inventory/reports` | Inventory overview metrics, low/out-of-stock alerts, and movement audit history |
 
-For the full endpoint reference, see [`backend/API.md`](backend/API.md).
+For documented endpoints, see [`backend/API.md`](backend/API.md).
 
 ---
 
 ## Frontend Pages
 
-| Route | Page | Auth Required |
-|---|---|---|
-| `/` | `HomePage` | No |
-| `/login` | `LoginPage` | No |
-| `/dashboard` | `DashboardPage` | Yes |
-| `/inventory` | `InventoryPage` | Yes |
-| `/storage` | `StoragePage` | Yes |
-| `/members` | Member Management (placeholder) | Yes |
-| `/activity` | Activity Log (placeholder) | Yes |
-| `/settings` | Settings (placeholder) | Yes |
+| Route | Page | Auth Required | Description |
+|---|---|---|---|
+| `/` | `HomePage` | No | Public landing page with live `/api/health` status indicator |
+| `/login` | `LoginPage` | No | Google OAuth sign-in powered by Neon Auth |
+| `/dashboard` | `DashboardPage` | Yes | Live inventory overview KPIs, loan metrics, recent movements, and stock alerts |
+| `/inventory` | `InventoryPage` | Yes | Search/filter components, CRUD modals, bulk operations, and quick asset registration |
+| `/loans` | `AssetsAndLoansPage` | Yes | Tabbed workspace for My Loans, All Club Loans (management), and Serialized Assets |
+| `/storage` | `StoragePage` | Yes | Color-coded rack/drawer browser, rack lifecycle actions, and live Drawer Inspector |
+| `/categories` | `CategoriesPage` | Yes | Component category management, status filters, and component counts |
+| `/activity` | `ActivityPage` | Yes | Filterable inventory movement audit log (`STOCK_IN`, `CHECKOUT`, `RETURN`, etc.) |
+| `/members` | `MembersPage` | Yes | Current Kubera UUID card + borrower snapshot from loan records (pending `/api/members` API) |
+| `/settings` | `SettingsPage` | Yes | Resolved Kubera profile, role capabilities matrix, and backend health diagnostics |
 
-The dashboard shows an overview of total components, items checked out, active members, and low-stock alerts, along with a live authentication status panel and a recent activity feed.
+For full frontend documentation and Mermaid diagrams, see [`frontend/README.md`](frontend/README.md).
 
 ---
 
 ## Authentication
 
-Kubera uses **Neon Auth** as its identity provider. The flow is:
+Kubera uses **Neon Auth** as its identity provider and **JOSE** on the backend for JWT verification:
 
-1. The user signs in through Neon Auth on the frontend (OAuth or email/password)
-2. Neon Auth issues a JWT
-3. Every API request sends the JWT as `Authorization: Bearer <token>`
-4. The `requireAuth` middleware verifies the token using JOSE, then resolves the corresponding Kubera `User` record (auto-creating it on first login if needed)
-5. The `requireRole` middleware checks the user's active role assignments before allowing write operations
+```mermaid
+flowchart LR
+    Frontend["Frontend (React + Neon Auth Client)"] -->|"1. Google OAuth + Session Cookie"| NeonAuth["Neon Auth (VITE_NEON_AUTH_URL)"]
+    Frontend -->|"2. GET /token (credentials include)"| NeonAuth
+    NeonAuth -->|"3. Short-Lived JWT"| Frontend
+    Frontend -->|"4. Authorization: Bearer JWT"| Express["Express API (VITE_API_BASE_URL)"]
+    Express -->|"5. verifyNeonAuth (JWKS)"| NeonAuth
+    Express -->|"6. resolveKuberaUser + requireRole"| Postgres["PostgreSQL (Neon)"]
+```
+
+1. The user signs in through Neon Auth on the frontend (`authClient.signIn.social`), storing a session cookie in the browser.
+2. Before calling the backend, `authenticatedRequest()` fetches a short-lived JWT from `${VITE_NEON_AUTH_URL}/token` with `credentials: "include"`.
+3. Every protected API request sends `Authorization: Bearer <token>`.
+4. `verifyNeonAuth` validates the JWT signature and issuer using `NEON_AUTH_JWKS_URL` and `NEON_AUTH_BASE_URL`.
+5. `resolveKuberaUser` looks up the active Kubera `User` by `neonAuthUserId` and loads active `UserRoleAssignment` records (`403` if not registered or inactive).
+6. `requireRole` checks the user's roles before permitting protected write or management operations.
 
 ---
 
@@ -315,6 +333,7 @@ npm run dev
 cd frontend
 npm install
 
+# Configure frontend/.env.local with VITE_API_BASE_URL and VITE_NEON_AUTH_URL
 # Start the Vite dev server (port 5173 by default)
 npm run dev
 ```
@@ -322,6 +341,8 @@ npm run dev
 ---
 
 ## Environment Variables
+
+### Backend (`backend/.env`)
 
 Create `backend/.env` based on `backend/.env.example`:
 
@@ -331,8 +352,17 @@ Create `backend/.env` based on `backend/.env.example`:
 | `NODE_ENV` | `development` or `production` |
 | `DATABASE_URL` | Neon PostgreSQL pooled connection string |
 | `DATABASE_URL_UNPOOLED` | Neon PostgreSQL direct (unpooled) connection string |
+| `NEON_AUTH_JWKS_URL` | Neon Auth JWKS endpoint used by `verifyNeonAuth` |
+| `NEON_AUTH_BASE_URL` | Neon Auth base URL used to verify JWT `issuer` |
 | `INITIAL_SUPER_ADMIN_NEON_AUTH_USER_ID` | Neon Auth user ID of the first super-admin (used for bootstrap) |
 | `INITIAL_SUPER_ADMIN_AUTH_EMAIL` | Email of the initial super-admin |
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Description |
+|---|---|
+| `VITE_API_BASE_URL` | Express API base URL (e.g. `http://localhost:5000/api`) |
+| `VITE_NEON_AUTH_URL` | Neon Auth endpoint matching the backend's Neon Auth project |
 
 ---
 
@@ -340,12 +370,11 @@ Create `backend/.env` based on `backend/.env.example`:
 
 | Action | SUPER_ADMIN | ADMIN | CLUB_PRESIDENT | VICE_PRESIDENT | MEMBER |
 |---|:---:|:---:|:---:|:---:|:---:|
-| View inventory | ✅ | ✅ | ✅ | ✅ | ✅ |
-| View storage | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Create components | ✅ | ✅ | ✅ | ✅ | ❌ |
+| View inventory, storage, assets, reports & own loans | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Create / update / activate / deactivate components | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Register, checkout & return serialized assets | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Bulk stock-in, checkout, return, adjust & write-off | ✅ | ✅ | ✅ | ✅ | ❌ |
+| View all club loans & update loan due dates | ✅ | ✅ | ✅ | ✅ | ❌ |
 | Create storage racks | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Manage categories | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Retire / restore racks | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Delete racks / categories | ✅ | ✅ | ✅ | ❌ | ❌ |
-| Assign roles | ✅ | ✅ | ❌ | ❌ | ❌ |
-| Full system access | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Manage categories (create, update, toggle, delete) | ✅ | ✅ | ✅ | ❌ | ❌ |
+| Retire / restore / delete storage racks | ✅ | ✅ | ✅ | ❌ | ❌ |
