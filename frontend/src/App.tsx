@@ -13,6 +13,10 @@ import LoginPage from "./pages/LoginPage";
 import MembersPage from "./pages/MembersPage";
 import SettingsPage from "./pages/SettingsPage";
 import StoragePage from "./pages/StoragePage";
+import RequireAdmin from "./auth/RequireAdmin";
+import AdminPage from "./pages/AdminPage";
+
+
 
 function App() {
   return (
@@ -24,6 +28,14 @@ function App() {
         <Route element={<RequiredAuth />}>
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<DashboardPage />} />
+
+            <Route path="/admin" element={
+                <RequireAdmin>
+                  <AdminPage />
+                </RequireAdmin>
+              }
+            />
+            
             <Route path="/inventory" element={<InventoryPage />} />
             <Route path="/loans" element={<AssetsAndLoansPage />} />
             <Route path="/storage" element={<StoragePage />} />

@@ -13,6 +13,11 @@ export const MANAGEMENT_ROLES: readonly string[] = [
   "VICE_PRESIDENT",
 ];
 
+export const SYSTEM_ADMIN_ROLES: readonly string[] = [
+  "SUPER_ADMIN",
+  "ADMIN",
+];
+
 export const ADMIN_ROLES: readonly string[] = [
   "SUPER_ADMIN",
   "ADMIN",

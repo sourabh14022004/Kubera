@@ -11,6 +11,7 @@ import {
   Tags,
   LogOut,
   X,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../../context/auth-context";
 import { formatRoleLabel } from "../../utils/format";
@@ -34,14 +35,29 @@ const orgNavigation = [
   { label: "Settings", path: "/settings", icon: Settings },
 ];
 
+const adminNavigation = [
+  {
+    label: "Administration",
+    path: "/admin",
+    icon: ShieldCheck,
+  },
+];
+
 function Sidebar({ isOpen, onClose }: SidebarProps) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, canAccessAdminDashboard } = useAuth();
+
+  const visiblePrimaryNavigation = primaryNavigation.filter(
+    ({ path }) => path !== "/activity" || canAccessAdminDashboard,
+  );
+
+  const visibleOrgNavigation = orgNavigation.filter(
+    ({ path }) => path !== "/members" || canAccessAdminDashboard,
+  );
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#0B1120] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
-        isOpen ? "translate-x-0" : "-translate-x-full"
-      }`}
+      className={`fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-slate-800/80 bg-[#0B1120] text-white transition-transform duration-200 lg:static lg:translate-x-0 ${isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
     >
       <div className="flex h-18 items-center justify-between border-b border-slate-800/80 px-5">
         <div className="flex items-center gap-3">
@@ -72,16 +88,15 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </p>
 
           <nav className="space-y-1">
-            {primaryNavigation.map(({ label, path, icon: Icon }) => (
+            {visiblePrimaryNavigation.map(({ label, path, icon: Icon }) => (
               <NavLink
                 key={path}
                 to={path}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                      : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
+                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+                    : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
                   }`
                 }
               >
@@ -92,22 +107,22 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </nav>
         </div>
 
+
         <div>
           <p className="mb-2 px-3 text-[11px] font-semibold tracking-widest text-slate-500 uppercase">
             Workspace
           </p>
 
           <nav className="space-y-1">
-            {orgNavigation.map(({ label, path, icon: Icon }) => (
+            {visibleOrgNavigation.map(({ label, path, icon: Icon }) => (
               <NavLink
                 key={path}
                 to={path}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                      : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
+                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+                    : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
                   }`
                 }
               >
@@ -118,6 +133,33 @@ function Sidebar({ isOpen, onClose }: SidebarProps) {
           </nav>
         </div>
       </div>
+      {canAccessAdminDashboard && (
+
+        <div>
+          <p className="mb-2 px-3 text-[11px] font-semibold tracking-widest text-slate-500 uppercase">
+            Administration
+          </p>
+
+          <nav className="space-y-1">
+            {adminNavigation.map(({ label, path, icon: Icon }) => (
+              <NavLink
+                key={path}
+                to={path}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${isActive
+                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
+                    : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-100"
+                  }`
+                }
+              >
+                <Icon size={18} />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      )}
 
       <div className="border-t border-slate-800/80 p-3.5">
         {user && (

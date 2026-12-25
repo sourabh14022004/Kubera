@@ -5,8 +5,32 @@ export interface AuthContextValue {
   user: KuberaUser | null;
   loading: boolean;
   error: string | null;
-  isManagement: boolean;
+
+  // Role identity
+  isSuperAdmin: boolean;
+  isSystemAdmin: boolean;
   isAdmin: boolean;
+  isClubPresident: boolean;
+  isVicePresident: boolean;
+  isManagement: boolean;
+
+  // Administrative capabilities
+  canAccessAdminDashboard: boolean;
+  canViewMembers: boolean;
+  canManageMembers: boolean;
+  canManageMemberRoles: boolean;
+  canAssignAdmin: boolean;
+  canAssignClubPresident: boolean;
+  canAssignVicePresident: boolean;
+  canAssignSuperAdmin: boolean;
+  canRevokeSuperAdmin: boolean;
+
+  // Operational capabilities
+  canManageCategories: boolean;
+  canCreateStorageRack: boolean;
+  canRetireStorageRack: boolean;
+  canDeleteStorageRack: boolean;
+
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
