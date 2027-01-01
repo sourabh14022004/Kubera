@@ -10,6 +10,7 @@ import assetRoutes from "./modules/assets/asset.routes.js"
 import loanRoutes from "./modules/assets/loan.routes.js"
 import bulkRoutes from "./modules/inventory/bulk.routes.js"
 import reportRoutes from "./modules/inventory/report.routes.js";
+import memberRoutes from "./modules/members/member.routes.js";
 
 const app = express();
 
@@ -47,5 +48,8 @@ app.get("/api/health", (req, res) => {
 // Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/storage", storageRoutes);
+
+// Members routes
+app.use("/api/members", memberRoutes);
 
 export default app;

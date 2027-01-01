@@ -33,6 +33,30 @@ Base URL: `http://localhost:5000`
   - [2. Register Asset](#2-register-asset)
   - [3. Checkout Asset](#3-checkout-asset)
   - [4. Return Asset](#4-return-asset)
+- [Loans Module](#loans-module)
+  - [1. Get My Loan Summary](#1-get-my-loan-summary)
+  - [2. Get My Loans](#2-get-my-loans)
+  - [3. Get Club Loan Summary](#3-get-club-loan-summary)
+  - [4. Get All Loans](#4-get-all-loans)
+  - [5. Get Loan by ID](#5-get-loan-by-id)
+  - [6. Update Loan Due Date](#6-update-loan-due-date)
+- [Bulk Inventory Module](#bulk-inventory-module)
+  - [1. Checkout Bulk Inventory](#1-checkout-bulk-inventory)
+  - [2. Return Bulk Inventory](#2-return-bulk-inventory)
+  - [3. Stock-In Bulk Inventory](#3-stock-in-bulk-inventory)
+  - [4. Adjust Bulk Inventory](#4-adjust-bulk-inventory)
+  - [5. Write-Off Bulk Stock](#5-write-off-bulk-stock)
+  - [6. Write-Off Borrowed Bulk Loan](#6-write-off-borrowed-bulk-loan)
+- [Inventory Reports Module](#inventory-reports-module)
+  - [1. Get Inventory Overview](#1-get-inventory-overview)
+  - [2. Get Stock Alerts](#2-get-stock-alerts)
+  - [3. Get Movement History](#3-get-movement-history)
+  - [4. Get Movement Analytics](#4-get-movement-analytics)
+  - [5. Get Damage & Loss Analytics](#5-get-damage--loss-analytics)
+  - [6. Get Borrowing Analytics](#6-get-borrowing-analytics)
+  - [7. Get Inventory Activity Trends](#7-get-inventory-activity-trends)
+- [Members Module](#members-module)
+  - [1. Get All Members](#1-get-all-members)
 - [Quick Reference](#quick-reference)
 
 ---
@@ -71,19 +95,18 @@ Fetches the currently authenticated user's profile and assigned roles from the K
   ```json
   {
     "success": true,
-    "message": "User authenticate ho gaya hai",
+    "message": "User authenticated successfully.",
     "user": {
       "id": "019318b2-5f6b-7c12-9c12-0123456789ab",
       "name": "John Doe",
       "email": "user@example.com",
-      "authType": "UNIVERSITY",
-      "isActive": true,
       "roles": ["SUPER_ADMIN"]
     }
   }
   ```
 - **Error Responses:**
-  - `401 Unauthorized`: Token missing, invalid, expired, or user not recognized.
+  - `401 Unauthorized`: Token missing, invalid, or expired.
+  - `403 Forbidden`: Kubera user account is not registered or `status` is not `ACTIVE` (`SUSPENDED`).
 
 ---
 
@@ -1324,6 +1347,179 @@ Record the return of an individual asset. Atomically sets the asset status back 
     - `Asset is not currently checked out.`
     - `No outstanding loan was found for this asset.`
   - `500 Internal Server Error`: Internal server error.
+
+---
+
+## Loans Module
+
+> **Note:** All `/api/loans/*` endpoints require authentication via `Authorization: Bearer <token>`.
+
+### 1. Get My Loan Summary
+Retrieve borrowing statistics for the currently authenticated Kubera user.
+
+- **URL:** `http://localhost:5000/api/loans/me/summary`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Response (`200 OK`):**
+  ```json
+  {
+    "success": true,
+    "message": "Member loan summary retrieved successfully.",
+    "data": {
+      "member": {
+        "id": "019318b2-5f6b-7c12-9c12-0123456789ab",
+        "name": "John Doe",
+        "email": "user@example.com"
+      },
+      "summary": {
+        "totalLoans": 4,
+        "outstandingLoans": 1,
+        "overdueLoans": 0,
+        "closedLoans": 3,
+        "totalBorrowedQuantity": 10,
+        "totalReturnedQuantity": 8,
+        "totalWrittenOffQuantity": 0,
+        "totalOutstandingQuantity": 2
+      }
+    }
+  }
+  ```
+
+---
+
+### 2. Get My Loans
+Retrieve paginated borrowing history for the currently authenticated user.
+
+- **URL:** `http://localhost:5000/api/loans/me`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Query Parameters:** `search` (string), `status` (`ALL`, `OUTSTANDING`, `OVERDUE`, `CLOSED`; default `ALL`), `page` (default `1`), `limit` (1–100, default `20`).
+
+---
+
+### 3. Get Club Loan Summary
+Retrieve club-wide loan counts and outstanding unit totals.
+
+- **URL:** `http://localhost:5000/api/loans/summary`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Required Roles:** `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`
+
+---
+
+### 4. Get All Loans
+Retrieve paginated club-wide loans with search and filtering.
+
+- **URL:** `http://localhost:5000/api/loans`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Required Roles:** `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`
+- **Query Parameters:** `search`, `memberId` (UUID), `componentId` (UUID), `assetId` (UUID), `status` (`ALL`, `OUTSTANDING`, `OVERDUE`, `CLOSED`; default `ALL`), `page` (default `1`), `limit` (1–100, default `20`).
+
+---
+
+### 5. Get Loan by ID
+Retrieve detailed loan info including `member`, `issuedBy`, `component`, `asset`, and `movements`. Regular members can only view their own loans.
+
+- **URL:** `http://localhost:5000/api/loans/:loanId`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+
+---
+
+### 6. Update Loan Due Date
+Update the due date of an outstanding loan.
+
+- **URL:** `http://localhost:5000/api/loans/:loanId/due-date`
+- **Method:** `PATCH`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Required Roles:** `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`
+- **Request Body:**
+  ```json
+  {
+    "dueAt": "2026-12-10T18:00:00.000Z"
+  }
+  ```
+  `dueAt` must be a valid future ISO date string.
+
+---
+
+## Bulk Inventory Module
+
+> **Note:** All `/api/inventory/bulk/*` endpoints require authentication and one of: `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`.
+
+### 1. Checkout Bulk Inventory
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/checkout`
+- **Body:** `{ "componentId": "<uuid>", "memberId": "<uuid>", "quantity": 5, "dueAt": "<optional future ISO date>", "note": "<optional string>" }`
+
+### 2. Return Bulk Inventory
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/return`
+- **Body:** `{ "loanId": "<uuid>", "quantity": 3, "note": "<optional string>" }`
+
+### 3. Stock-In Bulk Inventory
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/stock-in`
+- **Body:** `{ "componentId": "<uuid>", "quantity": 50, "note": "<optional string>" }`
+
+### 4. Adjust Bulk Inventory
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/adjust`
+- **Body:** `{ "componentId": "<uuid>", "adjustment": -2, "note": "Cycle count correction" }` (`adjustment` is a non-zero integer; `note` is required).
+
+### 5. Write-Off Bulk Stock
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/write-off`
+- **Body:** `{ "componentId": "<uuid>", "quantity": 2, "reason": "DAMAGED", "note": "Burned during testing" }` (`reason` must be `DAMAGED` or `LOST`; `note` is required).
+
+### 6. Write-Off Borrowed Bulk Loan
+- **URL:** `POST http://localhost:5000/api/inventory/bulk/loan-write-off`
+- **Body:** `{ "loanId": "<uuid>", "quantity": 1, "reason": "LOST", "note": "Lost during field test" }` (`reason` must be `DAMAGED` or `LOST`; `note` is required).
+
+---
+
+## Inventory Reports Module
+
+> **Note:** All `/api/inventory/reports/*` endpoints require authentication and one of: `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`.
+
+### 1. Get Inventory Overview
+- **URL:** `GET http://localhost:5000/api/inventory/reports/overview`
+- **Response (`200 OK`):** Returns counts for active/inactive/bulk/individual components, active categories, and bulk inventory totals (`totalAvailableUnits`, `lowStockComponents`, `outOfStockComponents`).
+
+### 2. Get Stock Alerts
+- **URL:** `GET http://localhost:5000/api/inventory/reports/stock-alerts`
+- **Response (`200 OK`):** Returns active `BULK` components at or below `minimumStock` with `stockStatus` (`OUT_OF_STOCK` or `LOW_STOCK`) and computed `locationCode`.
+
+### 3. Get Movement History
+- **URL:** `GET http://localhost:5000/api/inventory/reports/movements`
+- **Query Parameters:** `componentId` (UUID), `movementType` (`STOCK_IN`, `CHECKOUT`, `RETURN`, `ADJUSTMENT`, `MARK_DAMAGED`, `MARK_LOST`, `RETIRE`), `memberId` (UUID), `performedById` (UUID), `from` (date), `to` (date), `page` (default `1`), `limit` (1–100, default `20`).
+
+### 4. Get Movement Analytics
+- **URL:** `GET http://localhost:5000/api/inventory/reports/movement-analytics`
+
+### 5. Get Damage & Loss Analytics
+- **URL:** `GET http://localhost:5000/api/inventory/reports/damage-loss-analytics`
+
+### 6. Get Borrowing Analytics
+- **URL:** `GET http://localhost:5000/api/inventory/reports/borrowing-analytics`
+
+### 7. Get Inventory Activity Trends
+- **URL:** `GET http://localhost:5000/api/inventory/reports/activity-trends`
+- **Query Parameters:** `interval` (`DAY` or `MONTH`, default `DAY`), `from` (`YYYY-MM-DD`), `to` (`YYYY-MM-DD`). Max range: 366 days (`DAY`) or 60 months (`MONTH`).
+
+---
+
+## Members Module
+
+> **Note:** `/api/members/*` endpoints require authentication and one of: `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`.
+
+### 1. Get All Members
+Retrieve paginated Kubera members with search and status filtering.
+
+- **URL:** `http://localhost:5000/api/members`
+- **Method:** `GET`
+- **Auth Required:** Yes (`Bearer <token>`)
+- **Required Roles:** `SUPER_ADMIN`, `ADMIN`, `CLUB_PRESIDENT`, or `VICE_PRESIDENT`
+- **Query Parameters:**
+  - `search` (string, max 100 chars): Case-insensitive search on `name` or `email`.
+  - `status` (`ACTIVE`, `SUSPENDED`, `ALL`; default `ALL`): Filters by `UserStatus`.
+  - `page` (integer >= 1, default `1`), `limit` (integer 1–100, default `20`).
 
 ---
 

@@ -47,15 +47,15 @@ export async function checkoutBulkInventory(
             where: { id: input.memberId },
             select: {
                 id: true,
-                isActive: true,
+                status: true,
             },
-        })
+        });
 
         if (!member) {
             return { outcome: "MEMBER_NOT_FOUND" as const };
         }
 
-        if (!member.isActive) {
+        if (member.status !== "ACTIVE") {
             return { outcome: "MEMBER_INACTIVE" as const };
         }
 

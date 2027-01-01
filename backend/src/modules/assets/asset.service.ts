@@ -214,14 +214,14 @@ export async function checkoutAsset(input: CheckoutAssetInput) {
         // 2. Verify the borrowing member
         const member = await tx.user.findUnique({
             where: { id: input.memberId },
-            select: { id: true, isActive: true },
+            select: { id: true, status: true },
         });
 
         if (!member) {
             return { outcome: "MEMBER_NOT_FOUND" as const };
         }
 
-        if (!member.isActive) {
+        if (member.status !== "ACTIVE") {
             return { outcome: "MEMBER_INACTIVE" as const };
         }
 
