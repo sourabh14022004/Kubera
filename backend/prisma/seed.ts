@@ -6,45 +6,45 @@ import { PrismaClient } from "../src/generated/prisma/client.js";
 
 const connectionString = process.env.DATABASE_URL;
 
-if(!connectionString) {
-    throw new Error("Tera Database configure nahi hai!!!");
+if (!connectionString) {
+  throw new Error("Tera Database configure nahi hai!!!");
 }
 
 const adapter = new PrismaNeon({
-    connectionString,
+  connectionString,
 })
 
 export const prisma = new PrismaClient({
-    adapter,
+  adapter,
 })
 
 
-const roles =[
-    {
-        name: "SUPER_ADMIN",
-        description: "Has complete controle over the application, inshort apun hi bhagwan hai."
-    }, 
-    {
-        name: "ADMIN",
-        description: "Manages inventory, users and administrative operations.",
-    },
-    {
-        name: "CLUB_PRESIDENT",
-        description: "Represents the current club president.",
-    },
-    {
-        name: "VICE_PRESIDENT",
-        description: "Represents the current club vice president.",
-    },
-    {
-        name: "CLUB_MEMBER",
-        description: "Can access and use permitted inventory features.",
-    },
-    {
-        name: "USER",
-        description: "Has view-only access to the inventory.",
-    },
-] 
+const roles = [
+  {
+    name: "SUPER_ADMIN",
+    description: "Has complete controle over the application, inshort apun hi bhagwan hai."
+  },
+  {
+    name: "ADMIN",
+    description: "Manages inventory, users and administrative operations.",
+  },
+  {
+    name: "CLUB_PRESIDENT",
+    description: "Represents the current club president.",
+  },
+  {
+    name: "VICE_PRESIDENT",
+    description: "Represents the current club vice president.",
+  },
+  {
+    name: "CLUB_MEMBER",
+    description: "Can access and use permitted inventory features.",
+  },
+  {
+    name: "USER",
+    description: "Has view-only access to the inventory.",
+  },
+]
 
 
 const storageLayout = [
@@ -135,21 +135,21 @@ async function seedStorageLocations() {
 
 
 async function main() {
-    for (const role of roles) {
-        await prisma.role.upsert({
-            where: {
-                name: role.name,
-            },
-            update: {
-                description: role.description,
-            },
-            create: role,
-        })
-    }
+  for (const role of roles) {
+    await prisma.role.upsert({
+      where: {
+        name: role.name,
+      },
+      update: {
+        description: role.description,
+      },
+      create: role,
+    })
+  }
 
-console.log("Roles seeded succesfully!");
+  console.log("Roles seeded succesfully!");
 
-// Bootstrap the initial Super Admin.
+  // Bootstrap the initial Super Admin.
   const email = process.env.INITIAL_SUPER_ADMIN_EMAIL
     ?.trim()
     .toLowerCase();
@@ -173,7 +173,7 @@ console.log("Roles seeded succesfully!");
         email,
       },
     });
-  } else if (!initialAdmin.isActive) {
+  } else if (initialAdmin.status !== "ACTIVE") {
     throw new Error("The initial Super Admin account is inactive.");
   }
 

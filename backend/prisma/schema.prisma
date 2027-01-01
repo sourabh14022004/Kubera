@@ -58,14 +58,19 @@ enum AuthType {
   UNIVERSITY
 }
 
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
 model User {
-  id             String   @id @default(uuid()) @db.Uuid
+  id             String     @id @default(uuid()) @db.Uuid
   name           String
-  email          String   @unique
-  neonAuthUserId String?  @unique @map("neon_auth_user_id")
-  profileImage   String?  @map("profile_image")
-  isActive       Boolean  @default(true) @map("is_active")
-  authType       AuthType @default(UNIVERSITY) @map("auth_type")
+  email          String     @unique
+  neonAuthUserId String?    @unique @map("neon_auth_user_id")
+  profileImage   String?    @map("profile_image")
+  status         UserStatus @default(ACTIVE) @map("status")
+  authType       AuthType   @default(UNIVERSITY) @map("auth_type")
 
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -268,9 +273,9 @@ model InventoryMovement {
   componentId String  @map("component_id") @db.Uuid
   assetId     String? @map("asset_id") @db.Uuid
 
-  movementType      InventoryMovementType @map("movement_type")
-  quantityChange    Int                   @map("quantity_change")
-  quantityAffected  Int?                  @map("quantity_affected")
+  movementType     InventoryMovementType @map("movement_type")
+  quantityChange   Int                   @map("quantity_change")
+  quantityAffected Int?                  @map("quantity_affected")
 
   performedById String  @map("performed_by_id") @db.Uuid
   memberId      String? @map("member_id") @db.Uuid
