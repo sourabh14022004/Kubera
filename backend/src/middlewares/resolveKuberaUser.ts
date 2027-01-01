@@ -43,7 +43,7 @@ export async function resolveKuberaUser(
             },
         });
 
-        if (!user || !user.isActive) {
+        if (!user || user.status !== "ACTIVE") {
             return res.status(403).json({
                 success: false,
                 message: "Your account is not registered or active in Kubera.",
